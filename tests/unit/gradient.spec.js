@@ -256,4 +256,139 @@ describe('Gradient', function () {
 >>`,
     ]);
   });
+
+  test('Linear gradient used again on a new page', () => {
+    const docData = logData(document);
+    const gradient = document.linearGradient(0, 0, 300, 0);
+    gradient.stop(0, 'green').stop(1, 'red');
+    document.rect(0, 0, 300, 300).fill(gradient);
+    document.addPage();
+    document.rect(0, 0, 300, 300).fill(gradient);
+    document.end();
+
+    // the resources of the second page
+    expect(docData).toContainChunk([
+      '13 0 obj',
+      `<<
+/ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
+/Pattern <<
+/Sh1 11 0 R
+>>
+/ColorSpace <<
+>>
+>>`,
+    ]);
+  });
+
+  test('Radial gradient used again on a new page', () => {
+    const docData = logData(document);
+    const gradient = document.radialGradient(150, 150, 0, 150, 150, 100);
+    gradient.stop(0, 'green').stop(1, 'red');
+    document.rect(0, 0, 300, 300).stroke(gradient);
+    document.addPage();
+    document.rect(0, 0, 300, 300).stroke(gradient);
+    document.end();
+
+    expect(docData).toContainChunk([
+      '13 0 obj',
+      `<<
+/ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
+/Pattern <<
+/Sh1 11 0 R
+>>
+/ColorSpace <<
+>>
+>>`,
+    ]);
+  });
+
+  test('Gradient with opacity used again on a new page', () => {
+    const docData = logData(document);
+    const gradient = document.linearGradient(0, 0, 300, 0);
+    gradient.stop(0, 'green', 0.5).stop(1, 'red', 1);
+    document.rect(0, 0, 300, 300).fill(gradient);
+    document.addPage();
+    document.rect(0, 0, 300, 300).fill(gradient);
+    document.end();
+
+    expect(docData).toContainChunk([
+      '20 0 obj',
+      `<<
+/ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
+/Pattern <<
+/Sh1 18 0 R
+>>
+/ColorSpace <<
+>>
+>>`,
+    ]);
+  });
+
+  test('Gradient with opacity used again on a wider page', () => {
+    const docData = logData(document);
+    const gradient = document.linearGradient(0, 0, 300, 0);
+    gradient.stop(0, 'green', 0.5).stop(1, 'red', 1);
+    document.rect(0, 0, 300, 300).fill(gradient);
+    document.addPage({ size: [700, 792] });
+    document.rect(0, 0, 300, 300).fill(gradient);
+    document.end();
+
+    // the opacity pattern covers the second page
+    expect(docData).toContainChunk([
+      '32 0 obj',
+      /\/BBox \[0 0 700 792\]\n\/XStep 700\n\/YStep 792\n/,
+    ]);
+    expect(docData).toContainChunk([
+      '20 0 obj',
+      `<<
+/ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
+/Pattern <<
+/Sh4 29 0 R
+/Sh3 32 0 R
+>>
+/ColorSpace <<
+>>
+>>`,
+    ]);
+  });
+
+  test('Gradient with opacity used again on a taller page', () => {
+    const docData = logData(document);
+    const gradient = document.linearGradient(0, 0, 300, 0);
+    gradient.stop(0, 'green', 0.5).stop(1, 'red', 1);
+    document.rect(0, 0, 300, 300).fill(gradient);
+    document.addPage({ size: [612, 892] });
+    // keep the matrix of the gradient the same as on the first page
+    document.translate(0, 100);
+    document.rect(0, 0, 300, 300).fill(gradient);
+    document.end();
+
+    expect(docData).toContainChunk([
+      '32 0 obj',
+      /\/BBox \[0 0 612 892\]\n\/XStep 612\n\/YStep 892\n/,
+    ]);
+  });
+
+  test('Gradient without opacity used again on a wider page', () => {
+    const docData = logData(document);
+    const gradient = document.linearGradient(0, 0, 300, 0);
+    gradient.stop(0, 'green').stop(1, 'red');
+    document.rect(0, 0, 300, 300).fill(gradient);
+    document.addPage({ size: [700, 792] });
+    document.rect(0, 0, 300, 300).fill(gradient);
+    document.end();
+
+    // the second page uses the same pattern
+    expect(docData).toContainChunk([
+      '13 0 obj',
+      `<<
+/ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
+/Pattern <<
+/Sh1 11 0 R
+>>
+/ColorSpace <<
+>>
+>>`,
+    ]);
+  });
 });
